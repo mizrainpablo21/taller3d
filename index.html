@@ -1123,7 +1123,7 @@ try{gh.cfg=JSON.parse(localStorage.getItem(GH_KEY)||'null')}catch(e){}
 if(gh.cfg&&gh.cfg.token)gh.state='wait';else gh.cfg=null;
 function ghSave(){try{if(gh.cfg)localStorage.setItem(GH_KEY,JSON.stringify(gh.cfg));else localStorage.removeItem(GH_KEY)}catch(e){}}
 function ghApi(method,path,body){
-  return fetch('https://api.github.com'+path,{method:method,headers:{'Authorization':'Bearer '+gh.cfg.token,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}).then(function(r){
+  return fetch('https://api.github.com'+path,{method:method,cache:'no-store',headers:{'Authorization':'Bearer '+gh.cfg.token,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}).then(function(r){
     if(r.status===401||r.status===403)throw new Error('token');
     if(!r.ok)throw new Error('http'+r.status);
     return r.json();
@@ -1134,11 +1134,17 @@ function ghOk(){gh.state='ok';gh.msg='';gh.at=Date.now();ghRefreshUI()}
 function ghRefreshUI(){if(ui.tab==='mas'&&ui.sub==='respaldo'&&!(document.activeElement&&document.activeElement.id==='gh-token'))render(true)}
 function ghReadFile(g){
   var f=g&&g.files&&g.files[GH_FILE];if(!f)return Promise.resolve(null);
-  var p=f.truncated&&f.raw_url?fetch(f.raw_url).then(function(r){return r.text()}):Promise.resolve(f.content);
+  var p=f.truncated&&f.raw_url?fetch(f.raw_url,{cache:'no-store'}).then(function(r){return r.text()}):Promise.resolve(f.content);
   return p.then(function(t){try{return JSON.parse(t)}catch(e){return null}});
 }
+function typing(){var ae=document.activeElement;return !!(ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)&&ae.type!=='checkbox'&&ae.type!=='button')}
 function ghApply(d){
-  try{S=merge(JSON.parse(d.json));S.updatedAt=d.updatedAt;persistLocal();if(!ui.sheet)render(true);else cloud.pendingRender=true}catch(e){}
+  try{
+    S=merge(JSON.parse(d.json));S.updatedAt=d.updatedAt;persistLocal();
+    if(ui.sheet&&ui.sheet.type==='order'){if(getOrder(ui.sheet.id))refreshOrder();else closeSheet()}
+    if(!ui.sheet)render(true);else if(ui.sheet.type!=='order'){}
+    else if(ui.tab==='pedidos')renderList();
+  }catch(e){}
 }
 function ghFindOrCreate(){
   return ghApi('GET','/gists?per_page=100').then(function(list){
@@ -1150,14 +1156,14 @@ function ghFindOrCreate(){
 }
 function ghPull(force){
   if(!gh.cfg||gh.busy)return Promise.resolve();
-  var ae=document.activeElement;if(!force&&(ui.sheet||(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))))return Promise.resolve();
+  if(!force&&typing())return Promise.resolve();
   gh.busy=true;
   var step=gh.cfg.gist?Promise.resolve({id:gh.cfg.gist}):ghFindOrCreate();
   return step.then(function(r){
     if(r.existing===false){ghOk();return}
     return ghApi('GET','/gists/'+gh.cfg.gist).then(ghReadFile).then(function(d){
       if(d&&d.json&&(force||(d.updatedAt||0)>(S.updatedAt||0))){
-        if(force||!(ui.sheet)){ghApply(d);if(!force)toast('Datos actualizados desde tu otro dispositivo','ok')}
+        if(force||!typing()){ghApply(d);if(!force)toast('Datos actualizados desde tu otro dispositivo','ok')}
       }else if(d&&d.json&&(d.updatedAt||0)<(S.updatedAt||0))return ghPush(true);
       ghOk();
     });
@@ -1171,7 +1177,7 @@ function ghPush(skipBusy){
 function ghPushSoon(){if(!gh.cfg)return;clearTimeout(gh.pushT);gh.pushT=setTimeout(function(){
   if(!gh.cfg||!gh.cfg.gist){ghPull();return}
   ghApi('GET','/gists/'+gh.cfg.gist).then(ghReadFile).then(function(d){
-    if(d&&(d.updatedAt||0)>(S.updatedAt||0)&&!(ui.sheet)){ghApply(d);ghOk();return}
+    if(d&&(d.updatedAt||0)>(S.updatedAt||0)){if(!typing()){ghApply(d);ghOk()}return}
     return ghPush();
   }).catch(ghErr);
 },1500)}
@@ -1185,7 +1191,7 @@ function ghEnable(token){
   }).catch(function(e){gh.cfg=null;ghSave();ghErr(e);gh.state='err'}).then(function(){gh.busy=false;ghRefreshUI()});
 }
 function ghDisable(){gh.cfg=null;ghSave();gh.state='off';gh.msg='';render(true);toast('Sincronización desactivada')}
-setInterval(function(){if(!document.hidden)ghPull()},20000);
+setInterval(function(){if(!document.hidden)ghPull()},8000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)ghPull()});
 window.addEventListener('focus',function(){ghPull()});
 
