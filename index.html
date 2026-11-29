@@ -877,6 +877,13 @@ nav::before{box-shadow:0 0 0 1px rgba(255,255,255,.22)!important}
 .tg{flex:1;min-height:40px;border:0;border-radius:999px;background:transparent;color:#b8c2dc;font:500 13px var(--font-b);padding:0 10px;cursor:pointer;transition:background .15s,color .15s}
 .tg[aria-pressed="true"]{background:#fff;color:#000}
 .tg:active{transform:scale(.97)}
+
+.ganan .gmsg{margin:0;font-size:15px}
+.ganan .gmsg b{font:400 22px 'DM Serif Display',Georgia,serif}
+.ganan .gmsg b.bad{color:#b3261e}
+.glg{display:flex;gap:14px;align-items:center;font-size:12px;flex-wrap:wrap}
+.glg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.glg .muted{margin-left:auto}
 </style>
 </head>
 <body>
@@ -1298,11 +1305,36 @@ function viewInicio(){
   var h=hero(hoyT)+'<div class="stack-lg">';
   function pb(act,extra,lab,on){return '<button class="pb2'+(on?' on':'')+'" data-act="'+act+'" '+extra+'>'+lab+'</button>'}
   h+=inicioFlujo();
+  h+=gananciasCard();
   if(atrasados.length)h+='<div class="warnbox"><b class="bad">'+atrasados.length+' pedido'+(atrasados.length>1?'s':'')+' atrasado'+(atrasados.length>1?'s':'')+'.</b> Revisa las fechas de entrega y avisa a tus clientes.</div>';
   if(low.length)h+='<div class="warnbox"><b>Poco filamento:</b> '+low.map(function(f){return esc(f.material+' '+f.color)+' ('+Math.round(f.restante)+' g)'}).join(', ')+'.</div>';
   if(cajasLow.length)h+='<div class="warnbox"><b>Pocas cajas:</b> '+cajasLow.map(function(c){return esc(c.nombre)+' ('+num(c.stock)+')'}).join(', ')+'.</div>';
   h+='</div>';
   return h;
+}
+
+
+/* ----- gráfica de ganancias ----- */
+function gananciasCard(){
+  if(!S.wallet.length)return '';
+  var now=new Date(),ms=[],i;
+  for(i=5;i>=0;i--){var d=new Date(now.getFullYear(),now.getMonth()-i,1);ms.push({k:d.getFullYear()+'-'+pad(d.getMonth()+1,2),n:MESES[d.getMonth()].slice(0,3),e:0,s:0})}
+  S.wallet.forEach(function(t){var k=String(t.fecha||'').slice(0,7),m=ms.filter(function(x){return x.k===k})[0];if(!m)return;if(t.tipo==='ingreso')m.e+=num(t.monto);else m.s+=num(t.monto)});
+  var cur=ms[5],net=cur.e-cur.s,tot=ms.reduce(function(a,m){return a+m.e-m.s},0);
+  var mx=Math.max.apply(null,ms.map(function(m){return Math.max(m.e,m.s)}).concat([1]));
+  var W=326,H=120,bw=16,gap=(W-6*bw*2)/6,bars='';
+  ms.forEach(function(m,j){
+    var x=gap/2+j*(bw*2+gap),he=Math.round(m.e/mx*H),hs=Math.round(m.s/mx*H),last=j===5;
+    bars+='<rect x="'+x+'" y="'+(H-he)+'" width="'+bw+'" height="'+Math.max(he,m.e>0?2:0)+'" rx="4" fill="#000"'+(last?'':' opacity=".55"')+'/>'+
+          '<rect x="'+(x+bw+2)+'" y="'+(H-hs)+'" width="'+bw+'" height="'+Math.max(hs,m.s>0?2:0)+'" rx="4" fill="#b3261e"'+(last?'':' opacity=".55"')+'/>'+
+          '<text x="'+(x+bw+1)+'" y="'+(H+16)+'" text-anchor="middle" font-size="10" fill="#57534e" font-family="Inter,sans-serif"'+(last?' font-weight="700"':'')+'>'+m.n+'</text>';
+  });
+  var ok=net>=0;
+  return '<section class="card stack ganan"><div class="row between"><h2>Ventas</h2><span class="pill" style="--stc:'+(ok?'#9BE564':'#F28B82')+'">'+(ok?'Ganando':'Perdiendo')+'</span></div>'+
+    '<p class="gmsg">'+(net===0?'Este mes vas en cero.':(ok?'Este mes estás ganando ':'Este mes estás perdiendo ')+'<b class="'+(ok?'ok':'bad')+'">'+money(Math.abs(net))+'</b>.')+'</p>'+
+    '<svg viewBox="0 0 '+W+' '+(H+22)+'" role="img" aria-label="Entradas y salidas de los últimos 6 meses" style="width:100%;height:auto;display:block">'+
+    '<line x1="0" y1="'+H+'" x2="'+W+'" y2="'+H+'" stroke="#a8a29e" stroke-width="1"/>'+bars+'</svg>'+
+    '<div class="glg"><span><i style="background:#000"></i>Entró</span><span><i style="background:#b3261e"></i>Salió</span><span class="muted">6 meses: '+(tot>=0?'+':'−')+money(Math.abs(tot))+'</span></div></section>';
 }
 
 /* ----- cotizar ----- */
