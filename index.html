@@ -1532,13 +1532,13 @@ function setEstado(o,next,silent){
 
 /* ----- envíos ----- */
 function viewEnvios(){
-  var l=S.guides.slice().sort(function(a,b){return b.creado-a.creado});
-  return head('Envíos','Genera la etiqueta y los datos para tu transportista.')+
+  var env=S.orders.filter(function(o){return o.entregaEst==='enviado'}).sort(function(a,b){return b.creado-a.creado});
+  var l=S.guides.filter(function(g){var o=g.orderId&&getOrder(g.orderId);return !(o&&isEntregado(o))}).sort(function(a,b){return b.creado-a.creado});
+  return head('Envíos','Guías y pedidos que van en camino.')+
   '<div class="stack-lg"><button class="btn primary block" data-act="new-guide">'+ICON.plus+'Nueva guía</button>'+
   (l.length?'<div class="list">'+l.map(function(g){return '<button class="card order" style="--stc:'+(g.estado==='enviada'?'#7FB4FF':'#C9C5AE')+'" data-act="open-guide" data-id="'+g.id+'"><div class="row between"><span class="oid">'+g.id+(g.orderId?' · '+g.orderId:'')+'</span><span class="pill" style="--stc:'+(g.estado==='enviada'?'#7FB4FF':'#C9C5AE')+'">'+(g.estado==='enviada'?'Enviada':'Pendiente')+'</span></div><div class="otitle">'+esc(g.destinatario)+'</div><div class="muted small">'+esc([g.municipio,g.depto].filter(Boolean).join(', '))+' · '+esc(g.transportista)+(g.cod&&num(g.codMonto)>0?' · Cobrar '+money(num(g.codMonto)):'')+'</div></button>'}).join('')+'</div>':'<div class="card empty"><div class="eav">'+avf('courier')+'</div><p>Aún no hay guías. Crea una desde un pedido o desde cero.</p></div>')+
-  '<section class="card stack"><h2>Peso volumétrico</h2><p class="hint">Las empresas de envío cobran el mayor entre el peso real y el volumétrico (largo × ancho × alto ÷ 5000).</p>'+
-    '<div class="grid3"><div class="f"><label for="v-l">Largo cm</label><input id="v-l" data-vol type="text" inputmode="decimal"></div><div class="f"><label for="v-a">Ancho cm</label><input id="v-a" data-vol type="text" inputmode="decimal"></div><div class="f"><label for="v-h">Alto cm</label><input id="v-h" data-vol type="text" inputmode="decimal"></div></div>'+
-    '<div class="f"><label for="v-p">Peso real kg</label><input id="v-p" data-vol type="text" inputmode="decimal"></div><dl class="kv"><dt>Volumétrico</dt><dd id="v-vol">—</dd><dt>Se cobra por</dt><dd id="v-fact">—</dd></dl></section></div>';
+  '<section class="card stack"><h2>Pedidos enviados</h2>'+(env.length?env.map(function(o){var g=S.guides.filter(function(x){return x.id===o.guiaId})[0]||S.guides.filter(function(x){return x.orderId===o.id})[0];return '<div class="stack" style="padding:12px 0;border-top:1px solid rgba(0,0,0,.12)"><button class="linkrow" data-act="open-order" data-id="'+o.id+'" style="all:unset;cursor:pointer;display:block"><div class="row between"><span class="oid">'+o.id+'</span><span class="pill" style="--stc:#7FB4FF">Enviado</span></div><div class="otitle">'+esc(o.pieza)+'</div><div class="muted small">'+esc(o.cliente)+(g&&g.municipio?' · '+esc(g.municipio):'')+(g&&g.transportista?' · '+esc(g.transportista):'')+'</div></button><button class="btn block" data-act="entrega-est" data-id="'+o.id+'" data-v="recibido">Marcar como recibido</button></div>'}).join(''):'<p class="hint">No hay pedidos en camino. Cuando marques un pedido como enviado aparecerá aquí.</p>')+
+    '<p class="hint">Al marcar un pedido como recibido sale de esta lista y pasa a Pedidos entregados.</p></section></div>';
 }
 function calcVol(){
   var l=num($('#v-l').value),a=num($('#v-a').value),h=num($('#v-h').value),p=num($('#v-p').value);
@@ -1907,8 +1907,8 @@ document.addEventListener('click',function(e){
     case 'next-estado':o=getOrder(id);if(o){if(a.dataset.next==='entregado'){celebrate('¡Entregado! Buen trabajo',a,'party');setEstado(o,a.dataset.next,true)}else setEstado(o,a.dataset.next)}break;
     case 'add-pago':o=getOrder(id);var m=num($('#o-pago').value);if(o&&m>0)registrarPago(o,m,o.pagos.length?'Abono':'Anticipo',a);else toast('Escribe el monto');break;
     case 'cobro-set':o=getOrder(id);if(o){var sl=Math.round((o.total-pagado(o))*100)/100;if(a.dataset.v==='cancelado'){if(sl>0.009)registrarPago(o,sl,'Saldo',a);}else if(sl<=0.009)toast('Ya está cancelado. Quita un pago para reabrir el cobro.')}break;
-    case 'entrega-tipo':o=getOrder(id);if(o&&o.entregaTipo!==a.dataset.v){o.entregaTipo=a.dataset.v;o.entregaEst=a.dataset.v==='local'?'pendiente':'';save();refreshOrder()}break;
-    case 'entrega-est':o=getOrder(id);if(o){var nv=a.dataset.v;if(o.entregaEst===nv&&o.entregaTipo==='municipio')nv='';o.entregaEst=nv;if(nv==='entregado'||nv==='recibido')celebrate('¡'+(nv==='entregado'?'Entregado':'Recibido')+'! Buen trabajo',a,'party');save();refreshOrder()}break;
+    case 'entrega-tipo':o=getOrder(id);if(o&&o.entregaTipo!==a.dataset.v){o.entregaTipo=a.dataset.v;o.entregaEst=a.dataset.v==='local'?'pendiente':'';save();refreshOrder();if(ui.tab==='envios')render(true)}break;
+    case 'entrega-est':o=getOrder(id);if(o){var nv=a.dataset.v;if(o.entregaEst===nv&&o.entregaTipo==='municipio')nv='';o.entregaEst=nv;if(nv==='entregado'||nv==='recibido')celebrate('¡'+(nv==='entregado'?'Entregado':'Recibido')+'! Buen trabajo',a,'party');save();refreshOrder();if(ui.tab==='envios')render(true)}break;
     case 'pagar-saldo':o=getOrder(id);if(o)registrarPago(o,Math.round((o.total-pagado(o))*100)/100,'Saldo',a);break;
     case 'del-pago':o=getOrder(id);if(o){var pq=o.pagos.splice(+a.dataset.i,1)[0];if(pq)S.wallet=S.wallet.filter(function(w){return w.pagoId!==pq.id});save();refreshOrder()}break;
     case 'del-order':var odl=getOrder(id);if(odl&&odl.cajaId&&odl.cajaDesc){var cdl=getCaja(odl.cajaId);if(cdl)cdl.stock=num(cdl.stock)+1}
@@ -1982,7 +1982,6 @@ function onInput(e){
   else if(d.act==='set-estado'&&e.type==='change'){var o2=getOrder(d.id);if(o2)setEstado(o2,t.value)}
   else if(d.w!==undefined){if(ui.td)ui.td[d.w]=t.value}
   else if(t.id==='oq'){ui.q=t.value;renderList()}
-  else if(d.vol!==undefined){calcVol()}
 }
 document.addEventListener('input',onInput);
 document.addEventListener('change',onInput);
