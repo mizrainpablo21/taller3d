@@ -1015,6 +1015,8 @@ function merge(o){
   var d=CLONE(DEFAULTS);o=o||{};
   var s=Object.assign(d,o);
   s.settings=Object.assign(CLONE(DEFAULTS.settings),o.settings||{});
+  if(!s.settings.cajasMig){s.settings.cajasMig=1;
+    if(!s.cajas.some(function(c){return !c.demo}))['Caja grande','Caja mediana','Caja pequeña'].forEach(function(n,i){s.cajas.push({id:'caja'+(i+1),nombre:n,medida:'',stock:0,costo:0,min:3})})}
   if(!s.settings.kwhMig){s.settings.kwhMig=1;if(num(s.settings.kwh)===1.5)s.settings.kwh=0.97}
   if(!Array.isArray(s.settings.materiales)||!s.settings.materiales.length)s.settings.materiales=CLONE(DEFAULTS.settings.materiales);
   ['orders','guides','filaments','cajas'].forEach(function(k){if(!Array.isArray(s[k]))s[k]=[]});
