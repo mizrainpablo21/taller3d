@@ -1057,7 +1057,7 @@ function newDraft(sample){
 }
 var DEFAULTS={v:1,updatedAt:0,
   settings:{avatar:'base',negocio:'Mi Taller 3D',telefono:'',ciudad:'',direccion:'',moneda:'Q',pais:'502',
-    empaqueCosto:35,kwh:0.97,watts:120,maquinaQh:4,manoObraH:30,disenoH:60,fallaPct:8,desperdicioPct:10,margenPct:60,consumibles:2,minimo:30,iva:false,anticipoPct:50,
+    empaqueCosto:35,kwh:0.97,watts:120,maquinaQh:4,manoObraH:30,disenoH:60,fallaPct:8,desperdicioPct:10,margenPct:40,consumibles:2,minimo:30,iva:false,anticipoPct:50,
     materiales:[{id:'pla',nombre:'PLA',costoKg:180},{id:'petg',nombre:'PETG',costoKg:200},{id:'abs',nombre:'ABS',costoKg:190},{id:'asa',nombre:'ASA',costoKg:260},{id:'tpu',nombre:'TPU',costoKg:280},{id:'resina',nombre:'Resina',costoKg:350}]},
   draft:newDraft(true),orders:[],guides:[],filaments:[],cajas:[],seq:{order:1,guide:1}};
 
@@ -1067,6 +1067,7 @@ function merge(o){
   s.settings=Object.assign(CLONE(DEFAULTS.settings),o.settings||{});
   if(!s.settings.cajasMig){s.settings.cajasMig=1;
     if(!s.cajas.some(function(c){return !c.demo}))['Caja grande','Caja mediana','Caja pequeña'].forEach(function(n,i){s.cajas.push({id:'caja'+(i+1),nombre:n,medida:'',stock:0,costo:0,min:3})})}
+  if(!s.settings.margen40Mig){s.settings.margen40Mig=1;s.settings.margenPct=40}
   if(!s.settings.kwhMig){s.settings.kwhMig=1;if(num(s.settings.kwh)===1.5)s.settings.kwh=0.97}
   if(!Array.isArray(s.settings.materiales)||!s.settings.materiales.length)s.settings.materiales=CLONE(DEFAULTS.settings.materiales);
   ['orders','guides','filaments','cajas'].forEach(function(k){if(!Array.isArray(s[k]))s[k]=[]});
@@ -1147,7 +1148,7 @@ function calc(d,s){
   var dias=Math.max(2,Math.ceil(horasTotal/16)+2);
   return {mat:mat,qty:qty,hrs:hrs,horasTotal:horasTotal,g:g,cMat:cMat,cMaq:cMaq,cMano:cMano,cOtros:cOtros,costo:costo,margen:margen,
     precio:precio,envio:envio,emp:emp,iva:iva,total:total,ganancia:ganancia,
-    margenReal:precio>0?ganancia/precio:0,unit:precio/qty,dias:dias,valido:g>0&&hrs>0};
+    margenReal:costo>0?ganancia/costo:0,unit:precio/qty,dias:dias,valido:g>0&&hrs>0};
 }
 
 /* ---------- vistas ---------- */
@@ -1396,7 +1397,7 @@ function updateResults(){
   else if(r.precio===s.minimo&&r.costo*(1+r.margen/100)<s.minimo)h+='<div class="warnbox">Se aplicó el pedido mínimo de '+money(s.minimo)+'.</div>';
   h+='<dl class="kv"><dt>Costo total</dt><dd>'+money(r.costo)+'</dd><dt>Precio de la pieza</dt><dd>'+money(r.precio)+'</dd>'+
     (r.envio?'<dt>Envío</dt><dd>'+money(r.envio)+'</dd>':'')+(r.emp?'<dt>Empaquetado</dt><dd>'+money(r.emp)+'</dd>':'')+(s.iva?'<dt>IVA 12%</dt><dd>'+money(r.iva)+'</dd>':'')+
-    '<dt>Ganancia</dt><dd class="'+(r.ganancia<0?'bad':'ok')+'">'+money(r.ganancia)+' ('+Math.round(r.margenReal*100)+'%)</dd>'+
+    '<dt>Ganancia</dt><dd class="'+(r.ganancia<0?'bad':'ok')+'">'+money(r.ganancia)+' ('+Math.round(r.margenReal*100)+'% del costo)</dd>'+
     '<dt>Anticipo sugerido ('+s.anticipoPct+'%)</dt><dd>'+money(Math.ceil(r.total*s.anticipoPct/100))+'</dd>'+
     '<dt>Entrega estimada</dt><dd>~'+r.dias+' días</dd></dl>';
   h+='<div class="stack"><button class="btn block" id="q-wa" data-act="q-wa">'+ICON.wa+'Enviar por WhatsApp</button>'+
@@ -1836,7 +1837,7 @@ function viewAjustes(){
     '<div class="grid2">'+sf('Desgaste (por hora)','maquinaQh','Máquina, boquillas, mantenimiento.')+sf('Mano de obra (por hora)','manoObraH','')+'</div>'+
     '<div class="grid2">'+sf('Diseño (por hora)','disenoH','')+sf('Insumos (por pieza)','consumibles','Cinta, pegamento, bolsa.')+'</div>'+
     '<div class="grid2">'+sf('Fallas (%)','fallaPct','Piezas que salen mal.')+sf('Desperdicio (%)','desperdicioPct','Soportes y purga.')+'</div></section>'+
-  '<section class="card stack"><h2>Precio</h2><div class="grid2">'+sf('Margen (%)','margenPct','Sobre el costo.')+sf('Pedido mínimo','minimo','')+'</div>'+'<div class="grid2">'+sf('Anticipo (%)','anticipoPct','')+sf('Empaquetado','empaqueCosto','Costo por pedido que lo pida.')+'</div>'+
+  '<section class="card stack"><h2>Precio</h2><div class="grid2">'+sf('Ganancia (% sobre el costo total)','margenPct','Se suma al costo total de la pieza. Ahora: 40%.')+sf('Pedido mínimo','minimo','')+'</div>'+'<div class="grid2">'+sf('Anticipo (%)','anticipoPct','')+sf('Empaquetado','empaqueCosto','Costo por pedido que lo pida.')+'</div>'+
     '<label class="check"><input type="checkbox" data-s="iva"'+(s.iva?' checked':'')+'>Sumar IVA de 12% al total</label></section>'+
   '<section class="card stack"><h2>Materiales</h2><p class="hint">Precio por kilo de filamento o resina.</p>'+
     s.materiales.map(function(m,i){return '<div class="row"><input type="text" data-mat="n" data-i="'+i+'" value="'+esc(m.nombre)+'" aria-label="Nombre del material" style="flex:2"><button class="btn sm danger" data-act="mat-del" data-i="'+i+'" aria-label="Quitar material">✕</button></div>'}).join('')+
