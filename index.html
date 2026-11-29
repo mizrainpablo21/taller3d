@@ -1322,7 +1322,7 @@ function updateResults(){
     '<dt>Ganancia</dt><dd class="'+(r.ganancia<0?'bad':'ok')+'">'+money(r.ganancia)+' ('+Math.round(r.margenReal*100)+'%)</dd>'+
     '<dt>Anticipo sugerido ('+s.anticipoPct+'%)</dt><dd>'+money(Math.ceil(r.total*s.anticipoPct/100))+'</dd>'+
     '<dt>Entrega estimada</dt><dd>~'+r.dias+' días</dd></dl>';
-  h+='<div class="stack"><a class="btn block" id="q-wa" target="_blank" rel="noopener" href="'+waLink(d.telefono,quoteText(d,r))+'">'+ICON.wa+'Enviar por WhatsApp</a>'+
+  h+='<div class="stack"><button class="btn block" id="q-wa" data-act="q-wa">'+ICON.wa+'Enviar cotización en PDF por WhatsApp</button>'+
      '<button class="btn block" data-act="q-copy">'+ICON.copy+'Copiar mensaje</button>'+
      '<div class="grid2"><button class="btn" data-act="q-save" data-estado="cotizado">Guardar cotización</button><button class="btn primary" data-act="q-save" data-estado="aprobado">Crear pedido</button></div>'+
      '<button class="btn sm block" data-act="q-reset">Limpiar formulario</button></div>';
@@ -1334,6 +1334,50 @@ function quoteText(d,r){
   return 'Hola'+(d.cliente?' '+d.cliente:'')+', esta es tu cotización de '+s.negocio+':\n\n'+
     (d.pieza||'Pieza impresa en 3D')+' ×'+r.qty+' en '+r.mat.nombre+'\nPrecio: '+money(r.total)+(r.qty>1?' ('+money(r.unit)+' c/u)':'')+(r.envio?' incluye envío de '+money(r.envio):'')+(r.emp?(r.envio?' y':' incluye')+' empaquetado de '+money(r.emp):'')+
     '\nEntrega estimada: ~'+r.dias+' días\nPara iniciar pedimos un anticipo de '+money(Math.ceil(r.total*s.anticipoPct/100))+'.\n\n¿Te la apartamos?';
+}
+
+/* ---------- PDF de cotización (solo pieza y precio) ---------- */
+function pdfBlob(negocio,pieza,precio){
+  function L(t){var o='';t=String(t);for(var i=0;i<t.length;i++){var c=t.charCodeAt(i);o+=c<256?t.charAt(i):'?'}return o}
+  function E(t){return L(t).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)')}
+  function wrapT(t,n){var w=String(t).split(/\s+/),l=[],c='';w.forEach(function(x){while(x.length>n){if(c){l.push(c);c=''}l.push(x.slice(0,n));x=x.slice(n)}if((c+' '+x).trim().length>n){l.push(c);c=x}else c=(c+' '+x).trim()});if(c)l.push(c);return l.slice(0,4)}
+  var cs='';
+  function T(f,sz,x,y,t){cs+='BT /'+f+' '+sz+' Tf '+x+' '+y+' Td ('+E(t)+') Tj ET\n'}
+  T('F2',14,60,780,negocio);
+  T('F1',12,60,758,'Cotización');
+  cs+='0.8 g 60 740 475 1.5 re f 0 g\n';
+  var y=680;wrapT(pieza,34).forEach(function(l){T('F2',24,60,y,l);y-=32});
+  T('F2',44,60,y-40,precio);
+  var objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+   '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>',
+   '<< /Length '+cs.length+' >>\nstream\n'+cs+'endstream',
+   '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+   '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
+  var out='%PDF-1.4\n',off=[];
+  objs.forEach(function(o,i){off.push(out.length);out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});
+  var xr=out.length;out+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n';
+  off.forEach(function(n){out+=('0000000000'+n).slice(-10)+' 00000 n \n'});
+  out+='trailer\n<< /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF';
+  var u=new Uint8Array(out.length);for(var i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;
+  return new Blob([u],{type:'application/pdf'});
+}
+function sendQuotePdf(){
+  var d=S.draft,r=calc(d,S.settings);
+  if(!r.valido){toast('Falta el peso o el tiempo de impresión');return}
+  var nom=(d.pieza||'').trim()||'Pieza impresa en 3D';
+  var blob=pdfBlob(S.settings.negocio,nom,money(r.total));
+  var fn='Cotizacion-'+nom.replace(/[^\w\-]+/g,'_').slice(0,30)+'.pdf';
+  var link=waLink(d.telefono,'Hola'+(d.cliente?' '+d.cliente:'')+', te comparto tu cotización de '+nom+'.');
+  var file;try{file=new File([blob],fn,{type:'application/pdf'})}catch(e){file=null}
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],text:'Cotización de '+nom}).catch(function(er){if(er&&er.name==='AbortError')return;fallback()});return;
+  }
+  fallback();
+  function fallback(){
+    function open(){toast('PDF guardado. Adjúntalo en el chat de WhatsApp','ok');window.open(link,'_blank')}
+    if(dlCap){dlCap.save({filename:fn,data:blob}).then(open,function(er){if(!er||er.code!=='declined')toast('No se pudo guardar el PDF')});return}
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);open();
+  }
 }
 function waLink(tel,text){
   var d=String(tel||'').replace(/\D/g,'');if(d.length===8)d=S.settings.pais+d;
@@ -1799,6 +1843,7 @@ document.addEventListener('click',function(e){
     case 'close-sheet':closeSheet();break;
     case 'chip':S.draft[a.dataset.k]=a.dataset.v;var inp=$('#q-'+a.dataset.k);if(inp)inp.value=a.dataset.v;updateResults();saveSoon();break;
     case 'q-save':saveQuote(a.dataset.estado);break;
+    case 'q-wa':sendQuotePdf();break;
     case 'q-copy':copyText(quoteText(S.draft,calc(S.draft,S.settings)),'Mensaje copiado');break;
     case 'q-reset':S.draft=newDraft(false);save();render(false);break;
     case 'filter':ui.filter=a.dataset.f;renderList(true);break;
