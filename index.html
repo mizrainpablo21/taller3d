@@ -8,7 +8,7 @@
 <title>Taller 3D Control</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500&family=Inter:wght@400;500&family=Fredoka:wght@500;600;700&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=DM+Serif+Display&family=Inter:wght@400;500&family=Fredoka:wght@500;600;700&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* Layout idea: one-hand phone app. Large title, sticky price bar, bottom tabs. Memorable element: the cost "layers" block that stacks like printed layers. */
 :root{
@@ -824,6 +824,13 @@ nav .tab[aria-current="page"]{min-height:44px!important;height:44px!important;ma
 .band.inicio h1{display:none!important}
 .band.inicio small{margin-top:0!important;font:400 15px/1.5 var(--font-b)}
 .band.inicio .topbar{margin-bottom:28px!important}
+
+/* tipografía: sans negrita apretada + serif de alto contraste */
+:root{--font-t:'Inter Tight','Inter','Helvetica Neue',Arial,sans-serif;--font-d:'DM Serif Display','Playfair Display',Georgia,serif}
+.band h1,.band.inicio h1{font:800 56px/.95 var(--font-t)!important;letter-spacing:-.045em!important}
+h2.sh,.card>h2,.otitle,.prod .otitle,.qrow .otitle,.ri{font-family:var(--font-d)!important;font-weight:400!important;letter-spacing:-.01em}
+.qbar b,.wal .bal,.qrow .qn{font-family:var(--font-d)!important;font-weight:400!important}
+.pb2{font-family:var(--font-d)!important;font-weight:400!important}
 </style>
 </head>
 <body>
