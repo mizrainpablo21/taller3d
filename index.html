@@ -1290,7 +1290,7 @@ function viewInicio(){
   if(act.length)mp('Tienes '+act.length+(act.length>1?' pedidos activos':' pedido activo')+' y unas '+(Math.round(cola*10)/10)+' h de impresión en cola.','maker');
   if(cobrar>0)mp('Te deben '+money(cobrar)+'. ¡A cobrar!','money');
   if(low.length)mp('Queda poco filamento en '+low.length+(low.length>1?' rollos':' rollo')+'. Hora de reponer.','sad');
-  if(S.wallet.length)mp('En tu billetera hay '+money(wBalance())+'.','cool');
+  mp('Que tu fe sea más grande que las dudas de tu mente.','cool');
   mp('Tip: pide un anticipo antes de imprimir.','think');
   mp('Tip: sube el margen en piezas con mucho acabado.','wow');
   ui.msgs=msgs;ui.moods=moods;if(ui.mi==null||ui.mi>=msgs.length)ui.mi=0;
