@@ -1855,7 +1855,7 @@ function viewRespaldo(){
   return head('Respaldo','',true)+'<div class="stack-lg"><div class="card stack"><h2>Estado</h2><p>'+cs+'</p><p class="hint">'+S.orders.length+' pedidos · '+S.guides.length+' guías · '+S.filaments.length+' rollos</p></div>'+
    '<section class="card stack"><h2>Exportar</h2><button class="btn block" data-act="backup-copy">'+ICON.copy+'Copiar respaldo</button><button class="btn block" data-act="backup-dl" id="bk-dl">'+ICON.save+'Descargar archivo</button></section>'+
    '<section class="card stack"><h2>Restaurar</h2><p class="hint">Pega aquí un respaldo copiado antes. Reemplaza todos los datos actuales.</p><textarea id="bk-in" aria-label="Respaldo" placeholder="{ ... }"></textarea><button class="btn block" data-act="backup-restore" data-confirm>Restaurar datos</button></section>'+
-   '<section class="card stack"><h2>Ejemplos y borrado</h2><button class="btn block" data-act="demo">Cargar pedidos de ejemplo</button><button class="btn block" data-act="del-demo">Quitar los ejemplos</button><button class="btn danger block" data-act="wipe" data-confirm>Borrar todos los datos</button></section></div>';
+   '<section class="card stack"><h2>Ejemplos y borrado</h2><button class="btn block" data-act="demo">Cargar pedidos de ejemplo</button><button class="btn block" data-act="del-demo">Quitar los ejemplos</button><button class="btn danger block" data-act="reset-datos" data-confirm>Empezar de cero (conserva Ajustes)</button><button class="btn danger block" data-act="wipe" data-confirm>Borrar todos los datos</button></section></div>';
 }
 
 /* ---------- sheet, toast, copia ---------- */
@@ -1968,6 +1968,7 @@ document.addEventListener('click',function(e){
       dlCap.save({filename:'billetera-'+todayStr()+'.csv',data:new Blob([walletCSV()],{type:'text/csv'})}).then(function(){toast('Archivo guardado')},function(er){if(!er||er.code!=='declined')toast('No se pudo guardar')});break;
     case 'demo':loadDemo();break;
     case 'del-demo':S.wallet=S.wallet.filter(function(x){return !x.demo});S.orders=S.orders.filter(function(x){return !x.demo});S.filaments=S.filaments.filter(function(x){return !x.demo});S.cajas=S.cajas.filter(function(x){return !x.demo});save();render(true);toast('Ejemplos quitados');break;
+    case 'reset-datos':S.orders=[];S.guides=[];S.wallet=[];S.filaments=[];S.cajas.forEach(function(c){c.stock=0});S.cajas=S.cajas.filter(function(c){return !c.demo});S.seq={order:1,guide:1};S.draft=newDraft(false);S.draft.precioKg='';save();render(false);toast('Listo: empiezas de cero');break;
     case 'wipe':S=merge({});S.draft=newDraft(false);save();render(false);toast('Datos borrados');break;
   }
 });
