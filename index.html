@@ -1002,8 +1002,8 @@ var CARRIERS=['Cargo Expreso','Guatex','Forza','Mensajero propio','Recoge en tie
 var NUMKEYS=['empaqueCosto','kwh','watts','maquinaQh','manoObraH','disenoH','fallaPct','desperdicioPct','margenPct','consumibles','minimo','anticipoPct'];
 
 function newDraft(sample){
-  return sample?{pieza:'Soporte para celular',cliente:'',telefono:'',material:'pla',cantidad:'1',gramos:'45',horas:'3',minutos:'20',postMin:'15',setupMin:'10',disenoH:'0',margen:'',urgPct:'0',descPct:'0',envio:'0',empaque:false}
-               :{pieza:'',cliente:'',telefono:'',material:'pla',cantidad:'1',gramos:'',horas:'',minutos:'',postMin:'15',setupMin:'10',disenoH:'0',margen:'',urgPct:'0',descPct:'0',envio:'0',empaque:false};
+  return sample?{pieza:'Soporte para celular',cliente:'',telefono:'',material:'pla',cantidad:'1',gramos:'45',horas:'3',minutos:'20',postMin:'15',setupMin:'10',disenoH:'0',margen:'',urgPct:'0',descPct:'0',envio:'0',empaque:false,precioKg:''}
+               :{pieza:'',cliente:'',telefono:'',material:'pla',cantidad:'1',gramos:'',horas:'',minutos:'',postMin:'15',setupMin:'10',disenoH:'0',margen:'',urgPct:'0',descPct:'0',envio:'0',empaque:false,precioKg:''};
 }
 var DEFAULTS={v:1,updatedAt:0,
   settings:{avatar:'base',negocio:'Mi Taller 3D',telefono:'',ciudad:'',direccion:'',moneda:'Q',pais:'502',
@@ -1066,6 +1066,7 @@ function initCloud(){
 /* ---------- cálculo de cotización ---------- */
 function calc(d,s){
   var mat=s.materiales.filter(function(m){return m.id===d.material})[0]||s.materiales[0]||{nombre:'—',costoKg:0};
+  if(d.precioKg!==undefined&&String(d.precioKg).trim()!==''&&num(d.precioKg)>0)mat=Object.assign({},mat,{costoKg:num(d.precioKg)});
   var qty=Math.max(1,Math.round(num(d.cantidad))||1);
   var hrs=num(d.horas)+num(d.minutos)/60;
   var g=num(d.gramos);
@@ -1280,6 +1281,7 @@ function viewCotizar(){
   '<section class="card stack"><h2>Pieza</h2>'+
     field('Nombre de la pieza','pieza',d.pieza,{mode:'text',ph:'Ej. Soporte para celular'})+
     '<div class="grid2"><div class="f"><label for="q-material">Material</label><select id="q-material" data-k="material">'+mats+'</select></div>'+field('Cantidad','cantidad',d.cantidad,{mode:'numeric'})+'</div>'+
+    field('Precio del filamento por kg ('+esc(s.moneda)+')','precioKg',d.precioKg,{ph:String(((s.materiales.filter(function(m){return m.id===d.material})[0]||s.materiales[0]||{}).costoKg)||0)})+'<p class="hint">Déjalo vacío para usar el precio del material. Escríbelo si este rollo costó distinto.</p>'+
     '<div class="grid3">'+field('Peso (g)','gramos',d.gramos,{ph:'45'})+field('Horas','horas',d.horas,{ph:'3'})+field('Minutos','minutos',d.minutos,{ph:'20'})+'</div>'+
     '<p class="hint">Peso y tiempo salen de tu laminador (Cura, Bambu Studio, Orca). Son por cada pieza.</p>'+
     '<div class="f"><span class="lbl">Acabado (mano de obra por pieza)</span><div class="chips inline">'+chips+'</div></div>'+
