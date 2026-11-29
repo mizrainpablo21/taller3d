@@ -1646,12 +1646,13 @@ function drawLabel(cv,g){
   c.font='600 44px '+F;y=wrap(c,g.telefono||'',32,y+4,736,54,1);
   c.font='400 36px '+F;y=wrap(c,g.direccion||'Dirección',32,y+4,736,44,4);
   c.font='700 44px '+F;y=wrap(c,[g.municipio,g.depto].filter(Boolean).join(', '),32,y+6,736,52,1);
-  c.font='400 30px '+F;y=wrap(c,g.referencia?'Ref: '+g.referencia:'',32,y,736,36,2);
+  var ym=y,sticker=g.fragil&&!(g.cod&&num(g.codMonto)>0);
+  c.font='400 30px '+F;y=wrap(c,g.referencia?'Ref: '+g.referencia:'',32,y,sticker?370:736,36,sticker?4:2);
   var by=Math.max(y+10,900);
   if(g.cod&&num(g.codMonto)>0){c.fillStyle='#000';c.fillRect(32,by,736,100);c.fillStyle='#fff';c.textAlign='center';c.font='800 58px '+F;c.fillText('COBRAR '+money(num(g.codMonto)),W/2,by+70);c.textAlign='left'}
   else if(g.fragil){
-    var fy=Math.max(y+10,700),fh=Math.min(270,985-fy),fw=Math.round(fh*FRAGIL_IMG.width/FRAGIL_IMG.height);
-    if(FRAGIL_IMG.complete&&FRAGIL_IMG.naturalWidth)c.drawImage(FRAGIL_IMG,Math.round((W-fw)/2),fy,fw,fh);
+    var fy=Math.max(ym-30,540),fh=Math.min(440,992-fy),fw=Math.round(fh*FRAGIL_IMG.width/FRAGIL_IMG.height);
+    if(FRAGIL_IMG.complete&&FRAGIL_IMG.naturalWidth)c.drawImage(FRAGIL_IMG,W-fw-16,fy,fw,fh);
     else{c.strokeStyle='#000';c.lineWidth=6;c.strokeRect(32,by,736,100);c.fillStyle='#000';c.textAlign='center';c.font='800 58px '+F;c.fillText('FRÁGIL',W/2,by+70);c.textAlign='left'}
   }
   var iy=1036;c.fillStyle='#000';c.font='600 28px '+F;
