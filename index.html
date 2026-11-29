@@ -1367,10 +1367,11 @@ function sendQuotePdf(){
   var nom=(d.pieza||'').trim()||'Pieza impresa en 3D';
   var blob=pdfBlob(S.settings.negocio,nom,money(r.total));
   var fn='Cotizacion-'+nom.replace(/[^\w\-]+/g,'_').slice(0,30)+'.pdf';
-  var link=waLink(d.telefono,'Hola'+(d.cliente?' '+d.cliente:'')+', te comparto tu cotización de '+nom+'.');
+  var msg='Hola'+(d.cliente?' '+d.cliente:'')+', tu pieza tendría un costo de '+money(r.total);
+  var link=waLink(d.telefono,msg);
   var file;try{file=new File([blob],fn,{type:'application/pdf'})}catch(e){file=null}
   if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
-    navigator.share({files:[file],text:'Cotización de '+nom}).catch(function(er){if(er&&er.name==='AbortError')return;fallback()});return;
+    navigator.share({files:[file],text:msg}).catch(function(er){if(er&&er.name==='AbortError')return;fallback()});return;
   }
   fallback();
   function fallback(){
