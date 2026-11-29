@@ -852,6 +852,13 @@ h2.sh,.card>h2,.otitle,.prod .otitle,.qrow .otitle,.ri{font-family:var(--font-d)
 nav::before{box-shadow:0 0 0 1px rgba(255,255,255,.22)!important}
 .legend2{color:#b8c2dc}
 .card .legend2{color:#595855}
+
+/* filtros de pedidos: control segmentado */
+#ochips{margin:0!important;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;overflow:visible;padding:4px;background:#000;border-radius:22px;border:0}
+#ochips .chip{display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;gap:1px;min-height:52px;padding:6px 2px;border:0;border-radius:18px;background:transparent;color:#b8c2dc;font:500 10.5px var(--font-b);letter-spacing:0;min-width:0}
+#ochips .chip .cn{padding:0;opacity:1;color:#fff;font:400 20px/1 'DM Serif Display',Georgia,serif}
+#ochips .chip[aria-pressed="true"]{background:#fff;color:#000}
+#ochips .chip[aria-pressed="true"] .cn{color:#000}
 </style>
 </head>
 <body>
