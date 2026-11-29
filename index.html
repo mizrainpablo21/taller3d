@@ -1007,7 +1007,7 @@ function newDraft(sample){
 }
 var DEFAULTS={v:1,updatedAt:0,
   settings:{avatar:'base',negocio:'Mi Taller 3D',telefono:'',ciudad:'',direccion:'',moneda:'Q',pais:'502',
-    kwh:1.5,watts:120,maquinaQh:4,manoObraH:30,disenoH:60,fallaPct:8,desperdicioPct:10,margenPct:60,consumibles:2,minimo:30,iva:false,anticipoPct:50,
+    kwh:0.97,watts:120,maquinaQh:4,manoObraH:30,disenoH:60,fallaPct:8,desperdicioPct:10,margenPct:60,consumibles:2,minimo:30,iva:false,anticipoPct:50,
     materiales:[{id:'pla',nombre:'PLA',costoKg:180},{id:'petg',nombre:'PETG',costoKg:200},{id:'abs',nombre:'ABS',costoKg:190},{id:'asa',nombre:'ASA',costoKg:260},{id:'tpu',nombre:'TPU',costoKg:280},{id:'resina',nombre:'Resina',costoKg:350}]},
   draft:newDraft(true),orders:[],guides:[],filaments:[],seq:{order:1,guide:1}};
 
@@ -1015,6 +1015,7 @@ function merge(o){
   var d=CLONE(DEFAULTS);o=o||{};
   var s=Object.assign(d,o);
   s.settings=Object.assign(CLONE(DEFAULTS.settings),o.settings||{});
+  if(!s.settings.kwhMig){s.settings.kwhMig=1;if(num(s.settings.kwh)===1.5)s.settings.kwh=0.97}
   if(!Array.isArray(s.settings.materiales)||!s.settings.materiales.length)s.settings.materiales=CLONE(DEFAULTS.settings.materiales);
   ['orders','guides','filaments'].forEach(function(k){if(!Array.isArray(s[k]))s[k]=[]});
   s.seq=Object.assign({order:1,guide:1},o.seq||{});
@@ -1692,7 +1693,7 @@ function viewAjustes(){
   '<section class="card stack"><h2>Tu negocio</h2>'+sf('Nombre','negocio','Aparece en cotizaciones y etiquetas.',{mode:'text'})+sf('Teléfono','telefono','',{mode:'tel'})+sf('Ciudad','ciudad','',{mode:'text'})+
     '<div class="f"><label for="s-direccion">Dirección del remitente</label><textarea id="s-direccion" data-s="direccion" style="min-height:72px">'+esc(s.direccion)+'</textarea></div>'+
     '<div class="grid2">'+sf('Moneda','moneda','',{mode:'text'})+sf('Código de país','pais','Para WhatsApp.',{mode:'numeric'})+'</div></section>'+
-  '<section class="card stack"><h2>Costos de producción</h2><div class="grid2">'+sf('Luz (por kWh)','kwh','')+sf('Consumo (W)','watts','Promedio al imprimir.')+'</div>'+
+  '<section class="card stack"><h2>Costos de producción</h2><div class="grid2">'+sf('Luz (por kWh)','kwh','Factura de octubre: Q36.80 ÷ 38 kWh, con IVA. No cuenta el alumbrado público (Q10 fijos).')+sf('Consumo (W)','watts','Promedio al imprimir.')+'</div>'+
     '<div class="grid2">'+sf('Desgaste (por hora)','maquinaQh','Máquina, boquillas, mantenimiento.')+sf('Mano de obra (por hora)','manoObraH','')+'</div>'+
     '<div class="grid2">'+sf('Diseño (por hora)','disenoH','')+sf('Insumos (por pieza)','consumibles','Cinta, pegamento, bolsa.')+'</div>'+
     '<div class="grid2">'+sf('Fallas (%)','fallaPct','Piezas que salen mal.')+sf('Desperdicio (%)','desperdicioPct','Soportes y purga.')+'</div></section>'+
