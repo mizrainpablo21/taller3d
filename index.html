@@ -812,6 +812,14 @@ nav .tab[aria-current="page"]{margin:6px 4px!important}
 .pb2.on{background:#000;color:#fff;border-color:#000}
 .pb2.on::after{color:#c5d0b9}
 @media (hover:hover) and (pointer:fine){.pb2:hover{background:#000;color:#fff}.pb2:hover::after{color:#c5d0b9}}
+
+/* barra de botones arriba */
+nav{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 10px)!important;bottom:auto!important;left:0;right:0;padding:0 14px!important;z-index:30}
+nav::before{bottom:auto!important;top:0!important;left:14px!important;right:14px!important;height:56px!important}
+nav .tab{min-height:56px!important;height:56px!important}
+nav .tab[aria-current="page"]{min-height:44px!important;height:44px!important;margin:6px 4px!important}
+.band,.band.inicio{padding-top:calc(env(safe-area-inset-top,0px) + 86px)!important}
+.body{padding-bottom:60px!important}
 </style>
 </head>
 <body>
