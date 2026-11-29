@@ -1009,7 +1009,7 @@ var DEFAULTS={v:1,updatedAt:0,
   settings:{avatar:'base',negocio:'Mi Taller 3D',telefono:'',ciudad:'',direccion:'',moneda:'Q',pais:'502',
     kwh:0.97,watts:120,maquinaQh:4,manoObraH:30,disenoH:60,fallaPct:8,desperdicioPct:10,margenPct:60,consumibles:2,minimo:30,iva:false,anticipoPct:50,
     materiales:[{id:'pla',nombre:'PLA',costoKg:180},{id:'petg',nombre:'PETG',costoKg:200},{id:'abs',nombre:'ABS',costoKg:190},{id:'asa',nombre:'ASA',costoKg:260},{id:'tpu',nombre:'TPU',costoKg:280},{id:'resina',nombre:'Resina',costoKg:350}]},
-  draft:newDraft(true),orders:[],guides:[],filaments:[],seq:{order:1,guide:1}};
+  draft:newDraft(true),orders:[],guides:[],filaments:[],cajas:[],seq:{order:1,guide:1}};
 
 function merge(o){
   var d=CLONE(DEFAULTS);o=o||{};
@@ -1017,7 +1017,7 @@ function merge(o){
   s.settings=Object.assign(CLONE(DEFAULTS.settings),o.settings||{});
   if(!s.settings.kwhMig){s.settings.kwhMig=1;if(num(s.settings.kwh)===1.5)s.settings.kwh=0.97}
   if(!Array.isArray(s.settings.materiales)||!s.settings.materiales.length)s.settings.materiales=CLONE(DEFAULTS.settings.materiales);
-  ['orders','guides','filaments'].forEach(function(k){if(!Array.isArray(s[k]))s[k]=[]});
+  ['orders','guides','filaments','cajas'].forEach(function(k){if(!Array.isArray(s[k]))s[k]=[]});
   s.seq=Object.assign({order:1,guide:1},o.seq||{});
   s.draft=Object.assign(newDraft(true),o.draft||{});
   if(Array.isArray(o.wallet))s.wallet=o.wallet;
@@ -1236,6 +1236,7 @@ function viewInicio(){
   var cola=S.orders.filter(function(o){return ['aprobado','cola','imprimiendo'].indexOf(o.estado)>-1}).reduce(function(a,o){return a+num(o.horasTotal)},0);
   var prox=act.slice().sort(function(a,b){return (a.entrega||'9999').localeCompare(b.entrega||'9999')}).slice(0,5);
   var low=S.filaments.filter(function(f){return f.restante<=150||f.restante<f.inicial*0.2});
+  var cajasLow=S.cajas.filter(cajaLow);
   var atrasados=act.filter(function(o){return o.entrega&&daysUntil(o.entrega)<0});
   var hoy=new Date().toLocaleDateString('es-GT',{weekday:'long',day:'numeric',month:'long'});
   var hoyT=hoy.charAt(0).toUpperCase()+hoy.slice(1);
@@ -1254,6 +1255,7 @@ function viewInicio(){
   h+=inicioFlujo();
   if(atrasados.length)h+='<div class="warnbox"><b class="bad">'+atrasados.length+' pedido'+(atrasados.length>1?'s':'')+' atrasado'+(atrasados.length>1?'s':'')+'.</b> Revisa las fechas de entrega y avisa a tus clientes.</div>';
   if(low.length)h+='<div class="warnbox"><b>Poco filamento:</b> '+low.map(function(f){return esc(f.material+' '+f.color)+' ('+Math.round(f.restante)+' g)'}).join(', ')+'.</div>';
+  if(cajasLow.length)h+='<div class="warnbox"><b>Pocas cajas:</b> '+cajasLow.map(function(c){return esc(c.nombre)+' ('+num(c.stock)+')'}).join(', ')+'.</div>';
   h+='</div>';
   return h;
 }
@@ -1414,6 +1416,7 @@ function orderSheetHTML(o){
      '<a class="btn block" target="_blank" rel="noopener" href="'+waLink(o.telefono,msgEstado(o))+'">'+ICON.wa+'Avisar por WhatsApp</a></section>';
   h+='<section class="card stack"><div class="f"><label for="o-entrega">Fecha de entrega</label><input id="o-entrega" type="date" data-f="entrega" data-id="'+o.id+'" value="'+esc(o.entrega||'')+'"></div>'+
      '<div class="f"><label for="o-notas">Notas</label><textarea id="o-notas" data-f="notas" data-id="'+o.id+'" placeholder="Color, relleno, altura de capa, detalles del cliente">'+esc(o.notas||'')+'</textarea></div></section>';
+  h+='<section class="card stack"><h2>Caja</h2>'+(S.cajas.length?'<div class="f"><label for="o-caja">Caja que se usará</label><select id="o-caja" data-act="set-caja" data-id="'+o.id+'"><option value="">Sin caja</option>'+S.cajas.map(function(c){return '<option value="'+c.id+'"'+(c.id===o.cajaId?' selected':'')+(num(c.stock)<=0&&c.id!==o.cajaId?' disabled':'')+'>'+esc(c.nombre)+(c.medida?' ('+esc(c.medida)+')':'')+' · '+num(c.stock)+' disp.</option>'}).join('')+'</select></div>'+(o.cajaId&&getCaja(o.cajaId)?'<p class="hint">Se descontó 1 del inventario. Si cambias o quitas la caja, se devuelve.</p>':'<p class="hint">Al elegirla se descuenta 1 del inventario.</p>'):'<p class="hint">Aún no tienes cajas en el inventario.</p><button class="btn block" data-act="more-cajas">Ir al inventario de cajas</button>')+'</section>';
   h+='<section class="card stack"><h2>Envío</h2>'+(g?'<div class="line small"><span>Guía '+g.id+' · '+esc(g.transportista)+'</span><span class="muted">'+(g.estado==='enviada'?'Enviada':'Pendiente')+'</span></div><button class="btn block" data-act="open-guide" data-id="'+g.id+'">Ver guía</button>':'<p class="hint">Genera la etiqueta con los datos del cliente.</p><button class="btn block" data-act="order-guide" data-id="'+o.id+'">'+ICON.truck+'Crear guía de envío</button>')+'</section>';
   h+='<section class="card stack"><h2>Historial</h2>'+(o.historial||[]).slice().reverse().map(function(x){return '<div class="line small"><span>'+est(x.estado).n+'</span><span class="muted">'+fmtDT(x.t)+'</span></div>'}).join('')+'</section>';
   h+='<button class="btn danger block" data-act="del-order" data-id="'+o.id+'" data-confirm>Eliminar pedido</button>';
@@ -1650,13 +1653,43 @@ function saveTx(btn){
 /* ----- más ----- */
 function viewMas(){
   if(ui.sub==='filamentos')return viewFilamentos();
+  if(ui.sub==='cajas')return viewCajas();
   if(ui.sub==='ajustes')return viewAjustes();
   if(ui.sub==='respaldo')return viewRespaldo();
-  function item(sub,icon,t,d){return '<button class="card row" data-act="more" data-sub="'+sub+'"><span class="bub sm" style="background:'+({filamentos:'var(--g-hot)',ajustes:'var(--g-blue)',respaldo:'var(--g-green)'}[sub])+'">'+ICON[icon]+'</span><span class="grow"><b>'+t+'</b><br><span class="muted small">'+d+'</span></span></button>'}
+  function item(sub,icon,t,d){return '<button class="card row" data-act="more" data-sub="'+sub+'"><span class="bub sm" style="background:'+({filamentos:'var(--g-hot)',cajas:'var(--g-yellow)',ajustes:'var(--g-blue)',respaldo:'var(--g-green)'}[sub])+'">'+ICON[icon]+'</span><span class="grow"><b>'+t+'</b><br><span class="muted small">'+d+'</span></span></button>'}
   return head('Más','Inventario, costos y respaldo.')+'<div class="list">'+
     item('filamentos','spool','Filamentos','Rollos, color y gramos restantes')+
+    item('cajas','box','Cajas','Inventario de cajas para tus envíos')+
     item('ajustes','gear','Ajustes y costos','Luz, máquina, mano de obra, margen y materiales')+
     item('respaldo','save','Respaldo','Copia de tus datos y estado del guardado')+'</div>';
+}
+function getCaja(id){return S.cajas.filter(function(c){return c.id===id})[0]}
+function cajaLow(c){return num(c.stock)<=num(c.min==null?3:c.min)}
+function setCaja(o,newId){
+  var old=o.cajaId?getCaja(o.cajaId):null,n=newId?getCaja(newId):null;
+  if(newId&&!n){refreshOrder();return}
+  if(n&&num(n.stock)<=0){toast('No quedan cajas de '+n.nombre);refreshOrder();return}
+  if(old&&o.cajaDesc)old.stock=num(old.stock)+1;
+  o.cajaId='';o.cajaDesc=false;
+  if(n){n.stock=num(n.stock)-1;o.cajaId=n.id;o.cajaDesc=true}
+  save();refreshOrder();
+  toast(n?'Caja descontada · quedan '+n.stock:'Caja devuelta al inventario');
+}
+function viewCajas(){
+  var s=S.settings;
+  var l=S.cajas.map(function(c){
+    var low=cajaLow(c),usos=S.orders.filter(function(o){return o.cajaId===c.id}).length;
+    return '<div class="card stack"><div class="row between"><b>'+esc(c.nombre)+'</b><span class="'+(low?'bad':'muted')+' small">'+num(c.stock)+' en inventario</span></div>'+
+      '<div class="muted small">'+esc(c.medida||'Sin medidas')+(c.costo?' · '+money(c.costo)+' c/u':'')+(usos?' · en '+usos+(usos>1?' pedidos':' pedido'):'')+(low?' · quedan pocas':'')+'</div>'+
+      '<div class="row"><input id="c-'+c.id+'" type="text" inputmode="numeric" placeholder="Cantidad" aria-label="Cantidad de cajas"><button class="btn" style="flex:none" data-act="caja-mas" data-id="'+c.id+'">Sumar</button><button class="btn" style="flex:none" data-act="caja-menos" data-id="'+c.id+'">Restar</button></div>'+
+      '<button class="btn sm danger" data-act="caja-del" data-id="'+c.id+'" data-confirm>Eliminar</button></div>';
+  }).join('');
+  return head('Cajas','Elige la caja en cada pedido y se descuenta sola.',true)+'<div class="stack-lg">'+
+   '<section class="card stack"><h2>Agregar caja</h2><div class="f"><label for="cj-n">Nombre</label><input id="cj-n" type="text" autocapitalize="sentences" placeholder="Ej. Caja chica"></div>'+
+   '<div class="f"><label for="cj-m">Medidas (largo × ancho × alto cm)</label><input id="cj-m" type="text" placeholder="20 × 15 × 10"></div>'+
+   '<div class="grid3"><div class="f"><label for="cj-s">Cantidad</label><input id="cj-s" type="text" inputmode="numeric" value="10"></div><div class="f"><label for="cj-c">Costo ('+esc(s.moneda)+')</label><input id="cj-c" type="text" inputmode="decimal"></div><div class="f"><label for="cj-a">Avisar con</label><input id="cj-a" type="text" inputmode="numeric" value="3"></div></div>'+
+   '<button class="btn primary block" data-act="caja-add">Agregar caja</button></section>'+
+   (l?'<div class="list">'+l+'</div>':'<div class="card empty"><div class="eav">'+avf('worry')+'</div><p>Aún no tienes cajas. Agrega la primera para poder elegirla en tus pedidos.</p></div>')+'</div>';
 }
 function viewFilamentos(){
   var s=S.settings;
@@ -1740,6 +1773,7 @@ function loadDemo(){
   addWallet({tipo:'ingreso',monto:150,concepto:'Venta en feria',categoria:'Venta',fecha:addDays(t,-2),demo:true});
   addWallet({tipo:'retiro',monto:180,concepto:'Rollo PLA negro',categoria:'Filamento y material',fecha:addDays(t,-1),demo:true});
   S.orders.push(a,b,c);
+  if(!S.cajas.length)S.cajas.push({id:uid(),nombre:'Caja chica',medida:'20 × 15 × 10',stock:12,costo:4,min:3,demo:true},{id:uid(),nombre:'Caja mediana',medida:'30 × 20 × 15',stock:2,costo:7,min:3,demo:true});
   if(!S.filaments.length)S.filaments.push({id:uid(),material:'PLA',color:'Negro',marca:'Ejemplo',inicial:1000,restante:120,costo:180,demo:true},{id:uid(),material:'PETG',color:'Azul',marca:'Ejemplo',inicial:1000,restante:780,costo:200,demo:true});
   save();toast('Ejemplos cargados');render(true);
 }
@@ -1766,7 +1800,8 @@ document.addEventListener('click',function(e){
     case 'add-pago':o=getOrder(id);var m=num($('#o-pago').value);if(o&&m>0)registrarPago(o,m,o.pagos.length?'Abono':'Anticipo',a);else toast('Escribe el monto');break;
     case 'pagar-saldo':o=getOrder(id);if(o)registrarPago(o,Math.round((o.total-pagado(o))*100)/100,'Saldo',a);break;
     case 'del-pago':o=getOrder(id);if(o){var pq=o.pagos.splice(+a.dataset.i,1)[0];if(pq)S.wallet=S.wallet.filter(function(w){return w.pagoId!==pq.id});save();refreshOrder()}break;
-    case 'del-order':S.wallet.forEach(function(w){if(w.orderId===id)w.auto=false});S.orders=S.orders.filter(function(x){return x.id!==id});save();closeSheet();render(true);toast('Pedido eliminado');break;
+    case 'del-order':var odl=getOrder(id);if(odl&&odl.cajaId&&odl.cajaDesc){var cdl=getCaja(odl.cajaId);if(cdl)cdl.stock=num(cdl.stock)+1}
+      S.wallet.forEach(function(w){if(w.orderId===id)w.auto=false});S.orders=S.orders.filter(function(x){return x.id!==id});save();closeSheet();render(true);toast('Pedido eliminado');break;
     case 'order-guide':openGuide(null,id);break;
     case 'new-guide':if(ui.tab!=='envios')go('envios');openGuide(null,null);break;
     case 'open-guide':openGuide(id);break;
@@ -1777,6 +1812,13 @@ document.addEventListener('click',function(e){
       $('#lbl').toBlob(function(b){if(!b)return;dlCap.save({filename:(ui.gd.id||'etiqueta')+'.png',data:b}).then(function(){toast('Etiqueta guardada')},function(er){if(!er||er.code!=='declined')toast('No se pudo guardar')})});break;
     case 'guide-sent':if(saveGuide()){var g=ui.gd;g.estado='enviada';var gi=S.guides.map(function(x){return x.id}).indexOf(g.id);S.guides[gi].estado='enviada';var oo=g.orderId&&getOrder(g.orderId);if(oo&&FLUJO.indexOf(oo.estado)<FLUJO.indexOf('enviado')&&oo.estado!=='cancelado'){oo.estado='enviado';oo.historial.push({estado:'enviado',t:Date.now()})}save();closeSheet();render(true);toast('Guía marcada como enviada')}break;
     case 'del-guide':S.guides=S.guides.filter(function(x){return x.id!==ui.gd.id});S.orders.forEach(function(x){if(x.guiaId===ui.gd.id)x.guiaId=''});save();closeSheet();render(true);toast('Guía eliminada');break;
+    case 'caja-add':
+      var cn=$('#cj-n').value.trim();if(!cn){toast('Escribe el nombre de la caja');break}
+      S.cajas.push({id:uid(),nombre:cn,medida:$('#cj-m').value.trim(),stock:Math.max(0,Math.floor(num($('#cj-s').value))),costo:num($('#cj-c').value),min:Math.max(0,Math.floor(num($('#cj-a').value)))});save();render(true);toast('Caja agregada');break;
+    case 'caja-mas':case 'caja-menos':var cj=getCaja(id),cq=Math.floor(num($('#c-'+id).value));
+      if(cj&&cq>0){cj.stock=Math.max(0,num(cj.stock)+(act==='caja-mas'?cq:-cq));save();render(true)}else toast('Escribe cuántas cajas');break;
+    case 'caja-del':S.cajas=S.cajas.filter(function(x){return x.id!==id});S.orders.forEach(function(x){if(x.cajaId===id){x.cajaId='';x.cajaDesc=false}});save();render(true);toast('Caja eliminada');break;
+    case 'more-cajas':closeSheet();ui.tab='mas';ui.sub='cajas';render(false);break;
     case 'fil-add':
       var mat=$('#n-mat').value,g0=num($('#n-g').value)||1000;
       S.filaments.push({id:uid(),material:mat,color:$('#n-col').value.trim(),marca:$('#n-mar').value.trim(),inicial:g0,restante:g0,costo:num($('#n-c').value)});save();render(true);toast('Rollo agregado');break;
@@ -1814,7 +1856,7 @@ document.addEventListener('click',function(e){
       if(!dlCap){toast('Descarga no disponible');break}
       dlCap.save({filename:'billetera-'+todayStr()+'.csv',data:new Blob([walletCSV()],{type:'text/csv'})}).then(function(){toast('Archivo guardado')},function(er){if(!er||er.code!=='declined')toast('No se pudo guardar')});break;
     case 'demo':loadDemo();break;
-    case 'del-demo':S.wallet=S.wallet.filter(function(x){return !x.demo});S.orders=S.orders.filter(function(x){return !x.demo});S.filaments=S.filaments.filter(function(x){return !x.demo});save();render(true);toast('Ejemplos quitados');break;
+    case 'del-demo':S.wallet=S.wallet.filter(function(x){return !x.demo});S.orders=S.orders.filter(function(x){return !x.demo});S.filaments=S.filaments.filter(function(x){return !x.demo});S.cajas=S.cajas.filter(function(x){return !x.demo});save();render(true);toast('Ejemplos quitados');break;
     case 'wipe':S=merge({});S.draft=newDraft(false);save();render(false);toast('Datos borrados');break;
   }
 });
@@ -1825,6 +1867,7 @@ function onInput(e){
   else if(d.s!==undefined){setSetting(t)}
   else if(d.mat!==undefined){var m=S.settings.materiales[+d.i];if(m){if(d.mat==='n')m.nombre=t.value;else m.costoKg=num(t.value);saveSoon()}}
   else if(d.f!==undefined&&e.type==='change'){var o=getOrder(d.id);if(o){o[d.f]=t.value;save();if(ui.tab==='pedidos')renderList()}}
+  else if(d.act==='set-caja'&&e.type==='change'){var o3=getOrder(d.id);if(o3)setCaja(o3,t.value)}
   else if(d.act==='set-estado'&&e.type==='change'){var o2=getOrder(d.id);if(o2)setEstado(o2,t.value)}
   else if(d.w!==undefined){if(ui.td)ui.td[d.w]=t.value}
   else if(t.id==='oq'){ui.q=t.value;renderList()}
