@@ -1115,6 +1115,24 @@ function initCloud(){
   }).catch(function(){cloud.state='err'});
 }
 
+/* sincronización en vivo entre dispositivos (misma cuenta) */
+function pullCloud(){
+  if(!cloud.doc||cloud.busy)return;
+  var ae=document.activeElement;if(ui.sheet||(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))return;
+  cloud.busy=true;
+  Promise.resolve(cloud.doc.get()).then(function(snap){
+    var data=snap&&(typeof snap.data==='function'?snap.data():snap);
+    if(data&&data.json&&(data.updatedAt||0)>(S.updatedAt||0)){
+      var ae2=document.activeElement;if(ui.sheet||(ae2&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae2.tagName)))return;
+      try{S=merge(JSON.parse(data.json));S.updatedAt=data.updatedAt;persistLocal();render(true);toast('Datos actualizados desde tu otro dispositivo','ok')}catch(e){}
+    }
+    cloud.state='ok';
+  }).catch(function(){cloud.state='err'}).then(function(){cloud.busy=false});
+}
+setInterval(function(){if(!document.hidden)pullCloud()},15000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)pullCloud()});
+window.addEventListener('focus',pullCloud);
+
 /* ---------- cálculo de cotización ---------- */
 function calc(d,s){
   var mat=s.materiales.filter(function(m){return m.id===d.material})[0]||s.materiales[0]||{nombre:'—',costoKg:0};
