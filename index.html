@@ -1002,7 +1002,7 @@ var CARRIERS=['Cargo Expreso','Guatex','Forza','Mensajero propio','Recoge en tie
 var NUMKEYS=['empaqueCosto','kwh','watts','maquinaQh','manoObraH','disenoH','fallaPct','desperdicioPct','margenPct','consumibles','minimo','anticipoPct'];
 
 function newDraft(sample){
-  return sample?{pieza:'Soporte para celular',cliente:'',telefono:'',material:'pla',cantidad:'1',gramos:'45',horas:'3',minutos:'20',postMin:'15',setupMin:'10',disenoH:'0',margen:'',urgPct:'0',descPct:'0',envio:'0',empaque:false,precioKg:''}
+  return sample?{pieza:'Soporte para celular',cliente:'',telefono:'',material:'pla',cantidad:'1',gramos:'45',horas:'3',minutos:'20',postMin:'15',setupMin:'10',disenoH:'0',margen:'',urgPct:'0',descPct:'0',envio:'0',empaque:false,precioKg:'180'}
                :{pieza:'',cliente:'',telefono:'',material:'pla',cantidad:'1',gramos:'',horas:'',minutos:'',postMin:'15',setupMin:'10',disenoH:'0',margen:'',urgPct:'0',descPct:'0',envio:'0',empaque:false,precioKg:''};
 }
 var DEFAULTS={v:1,updatedAt:0,
@@ -1066,7 +1066,7 @@ function initCloud(){
 /* ---------- cálculo de cotización ---------- */
 function calc(d,s){
   var mat=s.materiales.filter(function(m){return m.id===d.material})[0]||s.materiales[0]||{nombre:'—',costoKg:0};
-  if(d.precioKg!==undefined&&String(d.precioKg).trim()!==''&&num(d.precioKg)>0)mat=Object.assign({},mat,{costoKg:num(d.precioKg)});
+  mat=Object.assign({},mat,{costoKg:num(d.precioKg)});
   var qty=Math.max(1,Math.round(num(d.cantidad))||1);
   var hrs=num(d.horas)+num(d.minutos)/60;
   var g=num(d.gramos);
@@ -1272,7 +1272,7 @@ function field(label,key,val,o){
 function clientesList(){var seen={};S.orders.forEach(function(o){if(o.cliente)seen[o.cliente]=1});return Object.keys(seen)}
 function viewCotizar(){
   var d=S.draft,s=S.settings;
-  var mats=s.materiales.map(function(m){return '<option value="'+esc(m.id)+'"'+(d.material===m.id?' selected':'')+'>'+esc(m.nombre)+' · '+s.moneda+m.costoKg+'/kg</option>'}).join('');
+  var mats=s.materiales.map(function(m){return '<option value="'+esc(m.id)+'"'+(d.material===m.id?' selected':'')+'>'+esc(m.nombre)+'</option>'}).join('');
   var chips=[[5,'Retirar soportes'],[15,'Básico'],[40,'Lijado'],[90,'Pintado']].map(function(c){return '<button type="button" class="chip" data-act="chip" data-k="postMin" data-v="'+c[0]+'" aria-pressed="false">'+c[1]+' · '+c[0]+' min</button>'}).join('');
   return head('Cotizar','Calcula el precio de una pieza con tus costos reales.')+
   '<div class="stack-lg">'+
@@ -1281,7 +1281,7 @@ function viewCotizar(){
   '<section class="card stack"><h2>Pieza</h2>'+
     field('Nombre de la pieza','pieza',d.pieza,{mode:'text',ph:'Ej. Soporte para celular'})+
     '<div class="grid2"><div class="f"><label for="q-material">Material</label><select id="q-material" data-k="material">'+mats+'</select></div>'+field('Cantidad','cantidad',d.cantidad,{mode:'numeric'})+'</div>'+
-    field('Precio del filamento por kg ('+esc(s.moneda)+')','precioKg',d.precioKg,{ph:String(((s.materiales.filter(function(m){return m.id===d.material})[0]||s.materiales[0]||{}).costoKg)||0)})+'<p class="hint">Déjalo vacío para usar el precio del material. Escríbelo si este rollo costó distinto.</p>'+
+    field('Precio del filamento por kg ('+esc(s.moneda)+')','precioKg',d.precioKg,{ph:'Ej. 180'})+'<p class="hint">Escribe lo que pagaste por el kilo de este filamento.</p>'+
     '<div class="grid3">'+field('Peso (g)','gramos',d.gramos,{ph:'45'})+field('Horas','horas',d.horas,{ph:'3'})+field('Minutos','minutos',d.minutos,{ph:'20'})+'</div>'+
     '<p class="hint">Peso y tiempo salen de tu laminador (Cura, Bambu Studio, Orca). Son por cada pieza.</p>'+
     '<div class="f"><span class="lbl">Acabado (mano de obra por pieza)</span><div class="chips inline">'+chips+'</div></div>'+
@@ -1347,7 +1347,7 @@ function saveQuote(estado){
   var o={id:id,creado:now,cliente:d.cliente.trim()||'Cliente sin nombre',telefono:d.telefono.trim(),pieza:d.pieza.trim(),cantidad:r.qty,material:r.mat.nombre,
     gramos:r.g,horasTotal:Math.round(r.horasTotal*10)/10,total:r.total,envio:r.envio,empaque:r.emp,costo:Math.round(r.costo*100)/100,estado:estado,
     entrega:estado==='aprobado'?addDays(todayStr(),r.dias):'',notas:'',pagos:[],historial:[{estado:estado,t:now}],guiaId:''};
-  S.orders.push(o);S.draft=newDraft(false);save();
+  S.orders.push(o);var pk=S.draft.precioKg;S.draft=newDraft(false);S.draft.precioKg=pk;save();
   toast(estado==='aprobado'?'Pedido '+id+' creado':'Cotización '+id+' guardada');
   ui.tab='pedidos';ui.filter=estado==='aprobado'?'activos':'cotizado';render(false);openOrder(id);
 }
@@ -1740,7 +1740,7 @@ function viewAjustes(){
   '<section class="card stack"><h2>Precio</h2><div class="grid2">'+sf('Margen (%)','margenPct','Sobre el costo.')+sf('Pedido mínimo','minimo','')+'</div>'+'<div class="grid2">'+sf('Anticipo (%)','anticipoPct','')+sf('Empaquetado','empaqueCosto','Costo por pedido que lo pida.')+'</div>'+
     '<label class="check"><input type="checkbox" data-s="iva"'+(s.iva?' checked':'')+'>Sumar IVA de 12% al total</label></section>'+
   '<section class="card stack"><h2>Materiales</h2><p class="hint">Precio por kilo de filamento o resina.</p>'+
-    s.materiales.map(function(m,i){return '<div class="row"><input type="text" data-mat="n" data-i="'+i+'" value="'+esc(m.nombre)+'" aria-label="Nombre del material" style="flex:2"><input type="text" inputmode="decimal" data-mat="c" data-i="'+i+'" value="'+esc(m.costoKg)+'" aria-label="Costo por kilo" style="flex:1"><button class="btn sm danger" data-act="mat-del" data-i="'+i+'" aria-label="Quitar material">✕</button></div>'}).join('')+
+    s.materiales.map(function(m,i){return '<div class="row"><input type="text" data-mat="n" data-i="'+i+'" value="'+esc(m.nombre)+'" aria-label="Nombre del material" style="flex:2"><button class="btn sm danger" data-act="mat-del" data-i="'+i+'" aria-label="Quitar material">✕</button></div>'}).join('')+
     '<button class="btn block" data-act="mat-add">'+ICON.plus+'Agregar material</button></section></div>';
 }
 function setSetting(t){
