@@ -1236,7 +1236,7 @@ function calc(d,s){
   var iva=s.iva?precio*0.12:0;
   var total=Math.round((precio+iva)*100)/100;
   var horasTotal=hrs*qty;
-  var gHora=horasTotal>0?ganancia/horasTotal:0;
+  var gHora=horasTotal>0?(ganancia+cExtra)/horasTotal:0;
   var dias=Math.max(2,Math.ceil(horasTotal/16)+2);
   return {mat:mat,qty:qty,hrs:hrs,horasTotal:horasTotal,g:g,cMat:cMat,cMerma:cMerma,costoPieza:costoPieza,gHora:gHora,cElec:cElec,cDesg:cDesg,cMaq:cElec+cDesg,cExtra:cExtra,cMano:cExtra,cOtros:emp,costo:costo,margen:margen,
     precio:precio,envio:0,emp:emp,iva:iva,total:total,ganancia:ganancia,
@@ -1483,7 +1483,7 @@ function updateResults(){
   var h='<h2>Así se calcula</h2><div class="layers"><div class="stack3d" aria-hidden="true">'+parts.map(function(p,i){return '<i style="flex:'+init[i].toFixed(2)+' 0 0;background:var('+p[2]+')"></i>'}).join('')+'</div></div>'+
     '<dl class="kv"><dt>Filamento</dt><dd>'+money(r.cMat)+'</dd><dt>Merma de filamento ('+s.desperdicioPct+'%)</dt><dd>'+money(r.cMerma)+'</dd><dt>Electricidad</dt><dd>'+money(r.cElec)+'</dd><dt>Desgaste / máquina</dt><dd>'+money(r.cDesg)+'</dd><dt>Manejo / extras</dt><dd>'+money(r.cExtra)+'</dd><dt>Empaquetado</dt><dd>'+money(r.emp)+'</dd>'+
     '<dt><b>Costo total</b></dt><dd><b>'+money(r.costo)+'</b></dd>'+
-    '<dt><b>Ganancia total de la pieza ('+r.margen+'%)</b></dt><dd class="ok"><b>'+money(r.ganancia)+'</b></dd><dt>Te queda contando el manejo</dt><dd class="ok">'+money(r.ganancia+r.cExtra)+'</dd><dt>Ganancia por hora de impresión</dt><dd class="'+(r.gHora<2?'bad':'ok')+'">'+money(r.gHora)+(r.gHora<2?' · baja':'')+'</dd>'+(s.iva?'<dt>IVA 12%</dt><dd>'+money(r.iva)+'</dd>':'')+
+    '<dt>Ganancia de la pieza ('+r.margen+'%)</dt><dd class="ok">'+money(r.ganancia)+'</dd><dt>Manejo (tu pago)</dt><dd class="ok">'+money(r.cExtra)+'</dd><dt><b>Ganancia total</b></dt><dd class="ok"><b>'+money(r.ganancia+r.cExtra)+'</b></dd><dt>Ganancia por hora de impresión</dt><dd class="'+(r.gHora<2?'bad':'ok')+'">'+money(r.gHora)+(r.gHora<2?' · baja':'')+'</dd>'+(s.iva?'<dt>IVA 12%</dt><dd>'+money(r.iva)+'</dd>':'')+
     '<dt><b>Precio</b></dt><dd><b>'+money(r.total)+'</b></dd>'+
     '<dt>Anticipo sugerido ('+s.anticipoPct+'%)</dt><dd>'+money(Math.ceil(r.total*s.anticipoPct/100))+'</dd>'+
     '<dt>Entrega estimada</dt><dd>~'+r.dias+' días</dd></dl>';
