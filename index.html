@@ -100,14 +100,21 @@ main.enter .stk{animation:slap .5s var(--ease-out) both;animation-delay:calc(.25
 .seg-ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 12px)/2);border-radius:999px;background:var(--ink);transition:transform .36s var(--ease-drawer)}
 
 /* barra inferior */
-nav#nav{flex:none;position:relative;display:grid;grid-template-columns:repeat(5,1fr);margin:0 12px calc(10px + env(safe-area-inset-bottom,0px));padding:5px;background:var(--paper);border:1px solid var(--ink);border-radius:999px}
-.nav-ind{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/5);border-radius:999px;background:var(--ink);transition:transform .42s var(--ease-drawer)}
-nav .tab{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:var(--tabh);border:0;background:none;color:var(--ink);font:700 10px var(--font-b);letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:color .25s}
-nav .tab svg.i{width:21px;height:21px;transition:transform .12s var(--ease-out),color .25s}
-nav .tab[aria-current=page]{color:#fff}
+/* barra inferior: dock compacto; la pestaña activa se estira y muestra su nombre, Cotizar es un sticker redondo */
+nav#nav{flex:none;align-self:center;display:flex;align-items:center;gap:4px;margin:6px auto calc(10px + env(safe-area-inset-bottom,0px));padding:5px;background:var(--paper);border:1px solid var(--ink);border-radius:999px}
+nav .tab{display:flex;align-items:center;justify-content:center;gap:0;height:48px;min-width:48px;padding:0 13px;border:0;border-radius:999px;background:none;color:var(--ink);font:700 11px var(--font-b);letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:background-color .3s var(--ease-out),color .3s,gap .35s var(--ease-out),padding .35s var(--ease-out),transform .14s var(--ease-out)}
+nav .tab span{max-width:0;opacity:0;overflow:hidden;white-space:nowrap;transition:max-width .35s var(--ease-out),opacity .2s}
+nav .tab svg.i{width:21px;height:21px;transition:transform .12s var(--ease-out),color .3s}
+nav .tab[aria-current=page]{background:var(--ink);color:#fff;gap:8px;padding:0 16px 0 14px}
+nav .tab[aria-current=page] span{max-width:84px;opacity:1}
 nav .tab[aria-current=page] svg.i{color:var(--sun);animation:hop .45s var(--ease-out)}
 @keyframes hop{30%{transform:translateY(-4px) rotate(-8deg) scale(1.1)}65%{transform:translateY(1px) rotate(3deg) scale(.97)}}
-nav .tab:active svg.i{transform:scale(.88)}
+nav .tab:active{transform:scale(.92)}
+nav .tab.fab{width:60px;height:60px;min-width:60px;padding:0;margin:-14px 2px 0;background:var(--sun);border:1px solid var(--ink);transform:rotate(-8deg)}
+nav .tab.fab span{display:none}
+nav .tab.fab svg.i{width:26px;height:26px}
+nav .tab.fab[aria-current=page]{background:var(--ink);transform:rotate(0deg)}
+nav .tab.fab:active{transform:rotate(-8deg) scale(.9)}
 
 /* ----- ritmo y disposición ----- */
 .stack{display:flex;flex-direction:column;gap:12px}
@@ -180,7 +187,8 @@ button.card:active,.prod:active,.qrow:active{transform:scale(.98)}
   .btn.hot:hover{background-color:#FF6427}
   button.card:hover,.qrow:hover{background-color:#F7FBFF}
   .prod:hover{background-color:#FFDE4F}
-  nav .tab:hover svg.i{transform:translateY(-2px)}
+  nav .tab:not([aria-current]):hover{background-color:var(--mist)}
+  nav .tab.fab:not([aria-current]):hover{background-color:#FFE066}
   .icon-btn:hover,.back:hover{background-color:var(--mist)}
   .chip:hover{background-color:var(--mist)}
   .chip[aria-pressed=true]:hover{background-color:#262626}
@@ -700,10 +708,10 @@ function calc(d,s){
 
 /* ---------- vistas ---------- */
 var main=$('#main'),nav=$('#nav'),sheet=$('#sheet'),sbody=$('#sheet-body'),toastEl=$('#toast');
-var TABS=[['inicio','Inicio','home','','inicio'],['cotizar','Cotizar','calc','','cotizar'],['pedidos','Pedidos','box','','pedidos'],['billetera','Dinero','wallet','','dinero'],['mas','Más','more','','mas']];
+var TABS=[['inicio','Inicio','home','','inicio'],['pedidos','Pedidos','box','','pedidos'],['cotizar','Cotizar','calc','','cotizar'],['billetera','Dinero','wallet','','dinero'],['mas','Más','more','','mas']];
 var GROUP={inicio:'inicio',cotizar:'cotizar',pedidos:'pedidos',envios:'pedidos',billetera:'dinero',comprobantes:'dinero',mas:'mas'};
 function tabInfo(){var g=GROUP[ui.tab]||'inicio';return TABS.filter(function(t){return t[4]===g})[0]||TABS[0]}
-function buildNav(){nav.innerHTML='<span class="nav-ind" aria-hidden="true"></span>'+TABS.map(function(t){return '<button class="tab" data-act="tab" data-tab="'+t[0]+'" data-g="'+t[4]+'">'+ICON[t[2]]+'<span>'+t[1]+'</span></button>'}).join('')}
+function buildNav(){nav.innerHTML=TABS.map(function(t){return '<button class="tab'+(t[0]==='cotizar'?' fab':'')+'" data-act="tab" data-tab="'+t[0]+'" data-g="'+t[4]+'" aria-label="'+t[1]+'">'+ICON[t[2]]+'<span>'+t[1]+'</span></button>'}).join('')}
 function setNav(){
   var g=GROUP[ui.tab]||'inicio';
   var idx=0;nav.querySelectorAll('.tab').forEach(function(b,i){if(b.dataset.g===g){idx=i;if(!b.hasAttribute('aria-current'))b.setAttribute('aria-current','page')}else b.removeAttribute('aria-current')});
