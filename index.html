@@ -349,6 +349,62 @@ main.enter .body>.stack-lg>.kpi.hl,main.enter .kpis>*{animation:none}
   .marq-t{animation:none!important}
   .build .lyr{transform:none!important;opacity:1!important}.build .noz{transform:translate(0,-24px)!important}
 }
+/* ===== versión de computadora: se activa sola con pantallas anchas ===== */
+@media (min-width:1024px){
+  #app{max-width:none;flex-direction:row;border:0!important}
+  main{flex:1}
+  main .body{max-width:1120px;margin:0 auto;padding:8px 40px 56px}
+  .hd{max-width:1120px;margin:0 auto;padding:40px 40px 18px}
+  .hd.home{padding-top:30px}
+  .disp{font-size:min(var(--dmax,104px),calc((min(100vw - 264px,1120px) - 80px) / (var(--n) * .72)))}
+  .hd.home .disp{--dmax:112px}
+  .stks{right:34px}
+  .logo{visibility:hidden}
+  .chips{margin:0;padding:0}
+
+  /* barra lateral */
+  nav#nav{order:-1;align-self:stretch;width:236px;flex-direction:column;align-items:stretch;gap:6px;margin:16px 0 16px 16px;padding:22px 14px;border-radius:30px}
+  nav#nav::before{content:attr(data-brand);display:block;padding:4px 10px 24px;font:400 30px/.86 var(--font-d);text-transform:uppercase;overflow-wrap:anywhere}
+  nav .tab{justify-content:flex-start;gap:14px;width:100%;height:50px;padding:0 18px;font-size:12px}
+  nav .tab span{max-width:none;opacity:1}
+  nav .tab[aria-current=page]{gap:14px;padding:0 18px}
+  nav .tab.fab{order:-1;width:100%;height:58px;min-width:0;margin:0 0 16px;gap:10px;justify-content:center;font-size:13px;transform:rotate(-2deg)}
+  nav .tab.fab span{display:inline}
+  nav .tab.fab svg.i{width:22px;height:22px}
+  nav .tab.fab[aria-current=page]{transform:none}
+  nav .tab.fab:active{transform:rotate(-2deg) scale(.96)}
+
+  /* listas en cuadrícula */
+  main .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;align-items:start}
+
+  /* Inicio en dos columnas */
+  .homegrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 28px;align-items:start}
+  .homegrid>.kpis,.homegrid>.quick,.homegrid>.warnbox{grid-column:1/-1}
+  .homegrid .list{grid-template-columns:1fr}
+  .kpis{grid-template-columns:1.5fr 1fr 1fr;gap:14px}
+  .kpi.hl{grid-column:auto}
+  .kpi b{font-size:30px}
+  .kpi.hl b{font-size:52px}
+  .quick{grid-template-columns:repeat(2,minmax(0,260px))}
+
+  /* Cotizar: formulario a la izquierda, precio y resultados a la derecha */
+  .quote{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px 28px;align-items:start}
+  .quote>form{grid-column:1;grid-row:1/span 30}
+  .quote>*:not(form){grid-column:2}
+  .quote>.qbar{position:static}
+
+  /* Dinero: saldo y botones junto a la gráfica */
+  .money{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 28px;align-items:start}
+  .money>.walw,.money>.grid2{grid-column:1}
+  .money>section.card{grid-column:2;grid-row:1/span 2}
+  .money>section.stack:not(.card),.money>#w-csv{grid-column:1/-1}
+
+  /* la hoja de detalle sale por la derecha */
+  .sheet-panel{left:auto;right:16px;top:16px;bottom:16px;width:min(540px,calc(100vw - 32px));max-height:none;margin:0;border-bottom:1px solid var(--ink);border-radius:var(--r-xl);transform:translateX(calc(100% + 32px))}
+  .grab{display:none}
+  #sheet-body{padding:24px 24px 28px}
+  .toast{left:calc(50% + 126px);bottom:32px}
+}
 @media (max-width:360px){.grid3{grid-template-columns:1fr 1fr}.kpi b{font-size:19px}}
 </style>
 </head>
@@ -714,6 +770,7 @@ function tabInfo(){var g=GROUP[ui.tab]||'inicio';return TABS.filter(function(t){
 function buildNav(){nav.innerHTML=TABS.map(function(t){return '<button class="tab'+(t[0]==='cotizar'?' fab':'')+'" data-act="tab" data-tab="'+t[0]+'" data-g="'+t[4]+'" aria-label="'+t[1]+'">'+ICON[t[2]]+'<span>'+t[1]+'</span></button>'}).join('')}
 function setNav(){
   var g=GROUP[ui.tab]||'inicio';
+  if(nav.getAttribute('data-brand')!==S.settings.negocio)nav.setAttribute('data-brand',S.settings.negocio||'Taller 3D');
   var idx=0;nav.querySelectorAll('.tab').forEach(function(b,i){if(b.dataset.g===g){idx=i;if(!b.hasAttribute('aria-current'))b.setAttribute('aria-current','page')}else b.removeAttribute('aria-current')});
   var ind=nav.querySelector('.nav-ind');if(ind)ind.style.transform='translateX('+(idx*100)+'%)';
 }
@@ -865,7 +922,7 @@ function viewInicio(){
   var hoy=new Date().toLocaleDateString('es-GT',{weekday:'long',day:'numeric',month:'long'});
   var hoyT=hoy.charAt(0).toUpperCase()+hoy.slice(1);
   var nAct=act.length,marq=[S.settings.negocio,nAct+' pedido'+(nAct===1?'':'s')+' activo'+(nAct===1?'':'s'),money(cobrar)+' por cobrar',(Math.round(cola*10)/10)+' h en cola','Bambu Lab A1','Hecho en Guatemala'];
-  var h=hero(hoyT,marq)+'<div class="stack-lg">';
+  var h=hero(hoyT,marq)+'<div class="stack-lg homegrid">';
   h+='<div class="kpis"><div class="kpi hl"><b data-count="'+cobrar+'" data-fmt="money">'+money(cobrar)+'</b><span>Por cobrar</span></div><div class="kpi"><b data-count="'+cobrado+'" data-fmt="money">'+money(cobrado)+'</b><span>Cobrado este mes</span></div><div class="kpi"><b data-count="'+(Math.round(cola*10)/10)+'" data-fmt="h">'+(Math.round(cola*10)/10)+' h</b><span>En cola de impresión</span></div></div>';
   h+='<div class="quick"><button class="btn primary" data-act="tab" data-tab="cotizar">'+ICON.calc+'Cotizar</button><button class="btn" data-act="rc-quick">'+ICON.receipt+'Comprobante</button></div>';
   function pb(act,extra,lab,on){return '<button class="pb2'+(on?' on':'')+'" data-act="'+act+'" '+extra+'>'+lab+'</button>'}
@@ -913,7 +970,7 @@ function viewCotizar(){
   var mats=s.materiales.map(function(m){return '<option value="'+esc(m.id)+'"'+(d.material===m.id?' selected':'')+'>'+esc(m.nombre)+'</option>'}).join('');
   var chips=[[5,'Retirar soportes'],[15,'Básico'],[40,'Lijado'],[90,'Pintado']].map(function(c){return '<button type="button" class="chip" data-act="chip" data-k="postMin" data-v="'+c[0]+'" aria-pressed="false">'+c[1]+' · '+c[0]+' min</button>'}).join('');
   return head('Cotizar')+
-  '<div class="stack-lg">'+
+  '<div class="stack-lg quote">'+
   '<div class="qbar" id="qbar"><div class="qm"><small>Precio sugerido</small><b id="qb-total">—</b></div><div class="u" id="qb-unit"></div></div>'+
   '<form id="qform" class="stack-lg" autocomplete="off" onsubmit="return false">'+
   '<section class="card stack"><h2>Pieza</h2>'+
@@ -1264,7 +1321,7 @@ function viewBilletera(){
   var from=walletLast==null?0:walletLast;walletLast=bal;
   var chips=[['todo','Todo'],['ingreso','Ingresos'],['retiro','Retiros']].map(function(f){return '<button class="chip" data-act="w-filter" data-f="'+f[0]+'" aria-pressed="'+(ui.wf===f[0])+'">'+f[1]+'</button>'}).join('');
   return head('Dinero')+
-  '<div class="stack-lg">'+
+  '<div class="stack-lg money">'+
   '<div class="walw"><span class="peek" aria-hidden="true"></span><div class="wal"><small>Saldo disponible</small><b class="bal" data-count="'+bal+'" data-from="'+from+'" data-fmt="money">'+money(bal)+'</b>'+
     '<div class="wrow"><div><span>Ingresos</span><b>+'+money(mi)+'</b></div><div><span>Retiros</span><b>−'+money(mo)+'</b></div><div><span>Neto</span><b>'+(mi-mo<0?'−':'')+money(Math.abs(mi-mo))+'</b></div></div><small style="opacity:.8">Cifras de '+mLabel(k)+'</small></div></div>'+
   '<div class="grid2"><button class="btn green" data-act="w-new" data-tipo="ingreso">'+ICON.down+'Ingreso</button><button class="btn hot" data-act="w-new" data-tipo="retiro">'+ICON.up+'Retiro</button></div>'+
